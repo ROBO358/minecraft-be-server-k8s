@@ -18,7 +18,7 @@ spec:
         runAsUser: 1000
       containers:
         - name: playit-agent
-          image: ghcr.io/playit-cloud/playit-agent:0.17
+          image: ghcr.io/playit-cloud/playit-agent:0.17@sha256:84d8ea84529ae9ac6a4c9463033e0b7d29c1e6cc8311897bd2df0cb1a7af06f6
           env:
             - name: SECRET_KEY
               valueFrom:

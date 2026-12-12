@@ -22,7 +22,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: minecraft-be
-          image: itzg/minecraft-bedrock-server:stable
+          image: itzg/minecraft-bedrock-server:stable@sha256:3dedf71ad74825736d20b6ee351f21546f6cd7fac1241a64e75bc1f54f058046
           env:
             - name: EULA
               value: "TRUE"

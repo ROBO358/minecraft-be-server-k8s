@@ -28,13 +28,23 @@ spec:
               endPort: 5600
             - port: "443"
               protocol: TCP
-    # Allow access to minecraft-be server for forwarding (Internal UDP 19132)
+    # For each TCP connection, the agent dials back to a port that the playit.gg server picks (range: Developed Methods LLC)
+    - toCIDR:
+        - 69.9.176.0/20
+      toPorts:
+        - ports:
+            - port: "1024"
+              protocol: TCP
+              endPort: 65535
+    # Allow access to minecraft-be server for forwarding (Internal TCP/UDP 19132)
     - toServices:
         - k8sService:
             serviceName: minecraft-be
             namespace: minecraft-be
       toPorts:
         - ports:
+            - port: "19132"
+              protocol: TCP
             - port: "19132"
               protocol: UDP
     # Allow forwarding directly to Minecraft server pods
@@ -43,6 +53,8 @@ spec:
             app: minecraft-be
       toPorts:
         - ports:
+            - port: "19132"
+              protocol: TCP
             - port: "19132"
               protocol: UDP
 

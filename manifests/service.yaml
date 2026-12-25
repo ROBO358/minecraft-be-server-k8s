@@ -12,11 +12,12 @@ spec:
   selector:
     app: minecraft-be
   ports:
+    # NetherNet (Bedrock 1.26.50 and later): the handshake is HTTP over TCP, the game itself is WebRTC over UDP.
+    - name: mc-tcp
+      port: 19132
+      targetPort: 19132
+      protocol: TCP
     - name: mc-udp
       port: 19132
       targetPort: mc-udp
-      protocol: UDP
-    - name: mc-udp-v6
-      port: 19133
-      targetPort: mc-udp-v6
       protocol: UDP

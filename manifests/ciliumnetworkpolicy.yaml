@@ -11,15 +11,15 @@ spec:
     - fromEndpoints:
         - matchLabels:
             io.kubernetes.pod.namespace: minecraft-be
-    # Allow UDP game traffic from LAN/WAN players via Cilium LoadBalancer
+    # Allow the handshake (TCP) and game traffic (UDP) from LAN/WAN players via Cilium LoadBalancer
     - fromEntities:
         - world
         - ingress
       toPorts:
         - ports:
             - port: "19132"
-              protocol: UDP
-            - port: "19133"
+              protocol: TCP
+            - port: "19132"
               protocol: UDP
   egress:
     # Allow DNS

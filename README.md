@@ -9,16 +9,16 @@ Managed by Flux from [homelab-gitops](https://github.com/ROBO358/homelab-gitops)
 | 項目 | 値 |
 |---|---|
 | アドレス | `192.168.1.103` |
-| ポート | `19132` (UDP) |
+| ポート | `19132` (TCP / UDP) |
 
 ## 構成
 
 | リソース | 内容 |
 |---|---|
 | Deployment | `itzg/minecraft-bedrock-server:stable`、strategy: Recreate |
-| Service | LoadBalancer UDP 19132/19133 (Cilium LB IPAM) |
+| Service | LoadBalancer TCP / UDP 19132 (Cilium LB IPAM) |
 | PVC | Longhorn 10Gi (`/data`) |
-| CiliumNetworkPolicy | UDP ingress + HTTPS egress（バイナリDL用） |
+| CiliumNetworkPolicy | TCP / UDP ingress + HTTPS egress（バイナリDL用） |
 | PrometheusRule | ダウン検知・再起動頻度アラート |
 
 ## サーバー設定

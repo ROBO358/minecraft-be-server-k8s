@@ -8,7 +8,7 @@ Managed by Flux from [homelab-gitops](https://github.com/ROBO358/homelab-gitops)
 
 | 項目 | 値 |
 |---|---|
-| アドレス | `192.168.1.103` |
+| アドレス | `192.168.1.105` |
 | ポート | `19132` (TCP / UDP) |
 
 ## 構成

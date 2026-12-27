@@ -25,3 +25,13 @@ spec:
           annotations:
             summary: "Minecraft BE server is restarting frequently"
             description: "Minecraft BE server container has restarted more than 3 times in the last hour."
+
+        # absent() also covers a volume that was never backed up or has lost its backup labels.
+        - alert: MinecraftBEBackupStale
+          expr: absent(longhorn_volume_last_backup_at{namespace="minecraft-be", persistentvolumeclaim="minecraft-be-data"} > time() - 36 * 3600)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Minecraft world has no backup from the last 36 hours"
+            description: "Check the daily-backup jobs and the backup target in the longhorn-system namespace."

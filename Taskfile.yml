@@ -139,3 +139,109 @@ tasks:
       - 'echo "DELETING world data: /data/worlds/{{.WORLD_NAME}} ..."'
       - kubectl exec -n {{.NAMESPACE}} world-manager -- rm -rf "/data/worlds/{{.WORLD_NAME}}"
       - echo "World reset complete! A new world will be generated on startup."
+
+  restore-backup:
+    desc: Restore a backup to ./worlds/restored and check that the server can open it
+    summary: |
+      Restores the latest backup, or the one given as BACKUP=<name>, to a temporary volume,
+      copies its world to ./worlds/restored, and starts a server on the volume without network access.
+      The live server keeps running.
+    vars:
+      RESTORED_WORLD_PATH: "./worlds/restored/{{.WORLD_NAME}}"
+      IMAGE:
+        sh: kubectl get deployment minecraft-be -n {{.NAMESPACE}} -o jsonpath='{.spec.template.spec.containers[0].image}'
+      # Looks for the claim, not the volume, because a recreated claim gets a new volume.
+      SOURCE:
+        sh: |
+          kubectl get backups.longhorn.io -n longhorn-system -o json | jq -ec --arg name "{{.BACKUP}}" '
+            [.items[]
+              | select(.status.state == "Completed" and ($name == "" or .metadata.name == $name))
+              | select(.status.labels.KubernetesStatus // "{}" | fromjson | .pvcName == "minecraft-be-data")]
+            | max_by(.status.snapshotCreatedAt) // error("no completed backup found")
+            | {name: .metadata.name, time: .status.snapshotCreatedAt, url: .status.url, size: .status.volumeSize}'
+    cmds:
+      - echo "Restoring {{(fromJson .SOURCE).name}}, taken at {{(fromJson .SOURCE).time}}..."
+      - defer: kubectl delete pod/restored-world pvc/restored-world networkpolicy/restored-world storageclass/restored-world -n {{.NAMESPACE}} --ignore-not-found --now
+      - |
+        cat <<EOF | kubectl apply -n {{.NAMESPACE}} -f -
+        apiVersion: storage.k8s.io/v1
+        kind: StorageClass
+        metadata:
+          name: restored-world
+        provisioner: driver.longhorn.io
+        parameters:
+          fromBackup: "{{(fromJson .SOURCE).url}}"
+          numberOfReplicas: "1"
+        ---
+        apiVersion: v1
+        kind: PersistentVolumeClaim
+        metadata:
+          name: restored-world
+        spec:
+          storageClassName: restored-world
+          accessModes:
+          - ReadWriteOnce
+          resources:
+            requests:
+              storage: "{{(fromJson .SOURCE).size}}"
+        ---
+        apiVersion: networking.k8s.io/v1
+        kind: NetworkPolicy
+        metadata:
+          name: restored-world
+        spec:
+          podSelector:
+            matchLabels:
+              app: restored-world
+          policyTypes:
+          - Ingress
+          - Egress
+        ---
+        apiVersion: v1
+        kind: Pod
+        metadata:
+          name: restored-world
+          labels:
+            app: restored-world
+        spec:
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+          containers:
+          - name: server
+            image: {{.IMAGE}}
+            command: ["sleep", "3600"]
+            volumeMounts:
+            - name: data
+              mountPath: /data
+          volumes:
+          - name: data
+            persistentVolumeClaim:
+              claimName: restored-world
+        EOF
+      - echo "Waiting for the volume to be restored..."
+      - kubectl wait --for=condition=Ready pod/restored-world -n {{.NAMESPACE}} --timeout=15m
+      - mkdir -p ./worlds/restored
+      - rm -rf "{{.RESTORED_WORLD_PATH}}"
+      - kubectl cp {{.NAMESPACE}}/restored-world:"/data/worlds/{{.WORLD_NAME}}" "{{.RESTORED_WORLD_PATH}}"
+      - echo "Starting a server on the restored volume..."
+      - |
+        kubectl exec -i -n {{.NAMESPACE}} restored-world -- bash -eo pipefail <<'EOF'
+        trap 'echo "Check failed: $BASH_COMMAND" >&2' ERR
+        cd /data
+        w="worlds/{{.WORLD_NAME}}"
+        # The server silently creates a new world when these files are missing.
+        test -s "$w/level.dat"
+        test -s "$w/db/CURRENT"
+        # Online mode needs the network, and the allow list needs online mode.
+        sed -i -e 's/^online-mode=.*/online-mode=false/' -e 's/^allow-list=.*/allow-list=false/' server.properties
+        echo stop | LD_LIBRARY_PATH=. timeout 60 ./bedrock_server-* | tee /tmp/log
+        grep -q 'Server started' /tmp/log
+        test -z "$(grep 'NOT OK' /tmp/log)"
+        # The server ignores damaged tables, so look for the LevelDB footer in each one it still uses.
+        for t in "$w"/db/*.ldb; do
+          test "$(tail -c 8 "$t" | od -An -tx1 | tr -d ' ')" = 57fb808b247547db
+        done
+        EOF
+      - 'echo "The backup is good. Its world is in {{.RESTORED_WORLD_PATH}}"'

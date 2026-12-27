@@ -17,6 +17,9 @@ tasks:
       - sh: test -d "{{.LOCAL_WORLD_PATH}}"
         msg: "Local world directory '{{.LOCAL_WORLD_PATH}}' not found."
     cmds:
+      # Flux would scale the deployment back up in the middle of the work.
+      - flux suspend kustomization minecraft-be
+      - defer: flux resume kustomization minecraft-be
       - echo "Scaling down deployment to 0..."
       - kubectl scale deployment minecraft-be -n {{.NAMESPACE}} --replicas=0
       - defer: kubectl scale deployment minecraft-be -n {{.NAMESPACE}} --replicas=1
@@ -59,6 +62,9 @@ tasks:
       Scales down the deployment, copies data, then scales back up.
       Scale-up and pod cleanup run even if an intermediate step fails.
     cmds:
+      # Flux would scale the deployment back up in the middle of the work.
+      - flux suspend kustomization minecraft-be
+      - defer: flux resume kustomization minecraft-be
       - echo "Scaling down deployment to 0..."
       - kubectl scale deployment minecraft-be -n {{.NAMESPACE}} --replicas=0
       - defer: kubectl scale deployment minecraft-be -n {{.NAMESPACE}} --replicas=1
@@ -100,6 +106,9 @@ tasks:
       A new world will be generated automatically when the server restarts.
     prompt: "ALL WORLD DATA will be permanently deleted and cannot be recovered. Are you sure?"
     cmds:
+      # Flux would scale the deployment back up in the middle of the work.
+      - flux suspend kustomization minecraft-be
+      - defer: flux resume kustomization minecraft-be
       - echo "Scaling down deployment to 0..."
       - kubectl scale deployment minecraft-be -n {{.NAMESPACE}} --replicas=0
       - defer: kubectl scale deployment minecraft-be -n {{.NAMESPACE}} --replicas=1

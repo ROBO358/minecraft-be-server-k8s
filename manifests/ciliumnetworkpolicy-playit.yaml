@@ -18,9 +18,10 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
-    # Allow outbound tunnel connection to playit.gg cloud (Control: 443/TCP, Data: 5500-5600/UDP)
-    - toEntities:
-        - world
+    # Allow outbound tunnel connection to playit.gg cloud (Control: 443/TCP, Data: 5500-5600/UDP), but not to the home LAN
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except: [10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
       toPorts:
         - ports:
             - port: "5500"

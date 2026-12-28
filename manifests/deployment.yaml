@@ -22,7 +22,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: minecraft-be
-          image: itzg/minecraft-bedrock-server:stable@sha256:3dedf71ad74825736d20b6ee351f21546f6cd7fac1241a64e75bc1f54f058046
+          image: itzg/minecraft-bedrock-server:stable@sha256:d69fe0e4e1af551fcf3191800d35e4417002e89c5c69da07a03ead9585f58ed3
           env:
             - name: EULA
               value: "TRUE"
@@ -32,6 +32,9 @@ spec:
               value: "Asia/Tokyo"
             - name: SERVER_NAME
               value: "つるるん BE Server"
+            # The LB IP in service.yaml. Without it the server only offers its pod IP, which the LAN cannot reach.
+            - name: SERVER_PUBLIC_IP
+              value: "192.168.1.105"
             - name: GAMEMODE
               value: "survival"
             - name: DIFFICULTY
